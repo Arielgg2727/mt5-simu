@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MT5 Simulator Vvip By Ryzzi citer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #0d0f12;
+            color: #e0e0e0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            position: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .app-container {
+            width: 100%;
+            height: 100%;
+            background: #1e2226;
+            display: flex;
+            flex-direction: column;
+            max-width: 100%;
+        }
+        .header {
+            background: #141415;
+            padding: 12px 15px;
+            border-bottom: 1px solid #0f0f10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .symbol-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .symbol {
+            font-size: 16px;
+            font-weight: 600;
+            color: #f0f0f0;
+        }
+        .timeframe {
+            font-size: 11px;
+            color: #8a9199;
+        }
+        .price-info {
+            text-align: right;
+        }
+        .bid-price {
+            font-size: 18px;
+            font-weight: 700;
+            color: #f23645;
+        }
+        .ask-price {
+            font-size: 13px;
+            color: #00c02d;
+        }
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
+        }
+        .account-card {
+            background: #262b31;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #3a4048;
+        }
+        .account-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .account-label { color: #8a9199; }
+        .account-value { font-weight: 600; }
+        .equity { color: #4c9aff; }
+        .profit-positive { color: #00c03d; }
+        .profit-negative { color: #f23645; }
+
+        /* CHART SECTION */
+        .chart-section {
+            background: #0B0E11;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #2f353b;
+            overflow: hidden;
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #0e0f0f;
+            border-bottom: 1px solid #2f353b;
+            color: #8a9199;
+            font-size: 12px;
+        }
+        .chart-main {
+            display: flex;
+            background: #09090a;
+            padding: 10px 0;
+            height: 250px;
+        }
+        .chart-prices {
+            width: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-right: 8px;
+            border-right: 1px solid #2f353b;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #8a9199;
+            height: 100%;
+        }
+        .chart-prices .current-price {
+            color: #f0f0f0;
+            font-weight: 600;
+            background: #2a2f35;
+            padding: 0 4px;
+            border-radius: 2px;
+        }
+        .chart-container {
+            flex: 1;
+            position: relative;
+            height: 100%;
+            margin-left: 5px;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        .bars-container {
+            display: flex;
+            align-items: flex-end;
+            height: 100%;
+            gap: 3px;
+            position: relative;
+            padding: 0 5px;
+            min-width: max-content;
+        }
+        .bar-wrapper {
+            width: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            height: 100%;
+            position: relative;
+        }
+        .bar-body {
+            width: 100%;
+            height: 0;
+            transition: height 0.2s;
+            position: relative;
+            z-index: 2;
+            border-radius: 3px 3px 0 0;
+        }
+        .bar-blue { background: #048f17; }
+        .bar-red { background: #d8091a; }
+        .bar-value {
+            position: absolute;
+            top: -18px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 9px;
+            color: #8a9199;
+        }
+        .chart-time {
+            display: flex;
+            justify-content: space-between;
+            color: #8a9199;
+            font-size: 9px;
+            padding: 8px 12px;
+            border-top: 1px solid #2f353b;
+            background: #1a1f24;
+            overflow-x: auto;
+            white-space: nowrap;
+            gap: 10px;
+        }
+        .indicators {
+            display: flex;
+            gap: 15px;
+            padding: 8px 12px;
+            font-size: 11px;
+            background: #1a1f24;
+            border-top: 1px solid #2f353b;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .indicator { color: #f1e908; }
+        .indicator.rsi { color: #f23645; }
+
+        /* TRADE PANEL DI BAWAH GRAFIK - BUY/SELL BESAR */
+        .chart-trade-panel {
+            background: #1a1f24;
+            padding: 20px 15px;
+            border-top: 1px solid #2f353b;
+            margin-top: 0;
+        }
+        .chart-trade-panel .inline-trade {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .chart-trade-panel .btn-buy, 
+        .chart-trade-panel .btn-sell {
+            flex: 1;
+            padding: 18px 12px;
+            font-size: 22px;
+            font-weight: 700;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            letter-spacing: 1px;
+        }
+        .btn-buy { background: #01cb2d; color: white; }
+        .btn-sell { background: #f23645; color: white; }
+        .btn-buy:active, .btn-sell:active { opacity: 0.7; }
+        .volume-input-chart {
+            background: #2a2f35;
+            border: 2px solid #3a4048;
+            color: white;
+            padding: 16px 8px;
+            border-radius: 12px;
+            width: 100px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin: 15px 0 8px;
+            color: #8a9199;
+        }
+        .positions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .position-item {
+            background: #262b31;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #f23645;
+            border: 1px solid #3a4048;
+        }
+        .position-item.buy { border-left-color: #4cff4f; }
+        .position-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .position-type.buy { color: #5bff4c; }
+        .position-type.sell { color: #f23645; }
+        .position-profit { font-weight: 600; }
+        .position-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #8a9199;
+            margin-bottom: 8px;
+        }
+        .close-btn {
+            background: #3a4048;
+            border: none;
+            color: white;
+            padding: 10px 12px;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.2s;
+        }
+        .close-btn:hover { background: #f23645; }
+        .close-btn.buy:hover { background: #4cff4c; }
+
+        /* CLOSE ALL BUTTON */
+        .close-all-btn {
+            background: #f23645;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 16px;
+            width: 100%;
+            margin: 10px 0 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .close-all-btn:active { opacity: 0.7; }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .history-item {
+            background: #262b31;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            border-left: 3px solid #8a9199;
+            border: 1px solid #3a4048;
+        }
+        .history-item.buy-history { border-left-color: #76ff4c; }
+        .history-item.sell-history { border-left-color: #f23645; }
+        .settings-item {
+            background: #262b31;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #3a4048;
+        }
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .toggle-switch {
+            width: 46px;
+            height: 24px;
+            background: #3a4048;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+        }
+        .toggle-switch.active { background: #4c9aff; }
+        .toggle-switch::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: 0.2s;
+        }
+        .toggle-switch.active::after { left: 24px; }
+        .reset-btn {
+            background: #f23645;
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 8px;
+            width: 100%;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .bottom-nav {
+            display: flex;
+            background: #1e2226;
+            border-top: 1px solid #2f353b;
+            padding: 8px 0;
+            justify-content: space-around;
+            flex-shrink: 0;
+        }
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 0;
+            color: #8a9199;
+            font-size: 12px;
+            cursor: pointer;
+            gap: 4px;
+        }
+        .nav-item.active { color: #4c9aff; }
+        .nav-icon { font-size: 22px; }
+        .nav-label { font-size: 11px; }
+        .save-indicator {
+            position: fixed;
+            bottom: 90px;
+            right: 15px;
+            background: #4c9aff;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 13px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        .save-indicator.show { opacity: 1; }
+        .page { display: none; }
+        .page.active { display: block; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <div class="symbol-info">
+            <span class="symbol">XAUUSDm</span>
+            <span class="timeframe">M5 • Gold</span>
+        </div>
+        <div class="price-info">
+            <div class="bid-price" id="bidPrice">841.851</div>
+            <div class="ask-price" id="askPrice">841.871</div>
+        </div>
+    </div>
+    <div class="save-indicator" id="saveIndicator">Tersimpan ✓</div>
+
+    <div class="main-content">
+        <!-- HALAMAN QUOTES: hanya akun + quotes, tanpa buy/sell -->
+        <div class="page active" id="page-quotes">
+            <div class="account-card">
+                <div class="account-row"><span class="account-label">Saldo:</span><span class="account-value" id="balance">250,000.00 IDR</span></div>
+                <div class="account-row"><span class="account-label">Ekuitas:</span><span class="account-value equity" id="equity">250,000.00 IDR</span></div>
+                <div class="account-row"><span class="account-label">Margin:</span><span class="account-value" id="margin">0.00 IDR</span></div>
+                <div class="account-row"><span class="account-label">Margin Bebas:</span><span class="account-value" id="freeMargin">250,000.00 IDR</span></div>
+                <div class="account-row"><span class="account-label">Level Margin:</span><span class="account-value" id="marginLevel" style="color:#00c076;">-</span></div>
+            </div>
+
+            <div class="section-title">QUOTES</div>
+            <div class="positions-list">
+                <div class="position-item" style="border-left-color:#4c9aff;">
+                    <div class="position-header"><span>XAUUSDm</span><span id="quotePrice">841.851 / 841.871</span></div>
+                    <div class="position-details"><span>Gold vs USD</span><span id="changePercent">-0.08%</span></div>
+                </div>
+            </div>
+            <!-- TIDAK ADA BUY/SELL DI QUOTES -->
+        </div>
+
+        <!-- HALAMAN GRAFIK: dengan BUY/SELL BESAR, TIDAK AUTO SWITCH -->
+        <div class="page" id="page-chart">
+            <div class="chart-section">
+                <div class="chart-header"><span>XAUUSDm, M5</span><span id="chartPrice">841.851</span></div>
+                <div class="chart-main">
+                    <div class="chart-prices" id="priceScale">
+                        <span>850.13</span><span>848.75</span><span>847.37</span><span>845.99</span><span>844.61</span><span>843.23</span><span class="current-price">841.85</span><span>840.47</span>
+                    </div>
+                    <div class="chart-container" id="chartContainer">
+                        <div class="bars-container" id="barsContainer"></div>
+                    </div>
+                </div>
+                <div class="chart-time" id="chartTime">
+                    <span>00:00</span><span>00:08</span><span>00:16</span><span>00:24</span><span>00:32</span><span>00:40</span><span>00:48</span><span>00:56</span><span>01:04</span><span>01:12</span>
+                </div>
+                <div class="indicators">
+                    <span class="indicator">MA(20) 843.45</span><span class="indicator rsi">RSI(14) 42.31</span><span class="indicator">Volume: 1.2K</span>
+                </div>
+                <!-- TOMBOL BUY/SELL BESAR DI BAWAH GRAFIK - TIDAK PINDAH HALAMAN -->
+                <div class="chart-trade-panel">
+                    <div style="display:flex; gap:15px; align-items:center;">
+                        <input type="number" id="chartVolume" class="volume-input-chart" value="0.01" step="0.01" min="0.01" max="10">
+                        <button class="btn-buy" onclick="openTradeFromChart('buy')">BUY</button>
+                        <button class="btn-sell" onclick="openTradeFromChart('sell')">SELL</button>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; color:#8a9199; font-size:13px; margin-top:12px;">
+                        <span>Volume: <span id="chartVolDisplay">0.01</span> lot</span><span>Margin ≈2,685 IDR</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Indikator list -->
+            <div class="trade-panel" style="margin-top:5px;">
+                <div style="display:flex; justify-content:space-between;"><span>Indicators List</span><span style="color:#4c9aff;">+ Add</span></div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
+                    <span style="background:#2f353b; padding:5px 10px; border-radius:15px; font-size:12px;">Bollinger Bands</span>
+                    <span style="background:#2f353b; padding:5px 10px; border-radius:15px; font-size:12px;">MACD</span>
+                    <span style="background:#2f353b; padding:5px 10px; border-radius:15px; font-size:12px;">Stochastic</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- HALAMAN TRADE: berisi posisi + tombol close & close all -->
+        <div class="page" id="page-trade">
+            <div class="section-title" style="margin-top:0;">OPEN POSITIONS</div>
+            <button class="close-all-btn" onclick="closeAllPositions()"><span>🗂️</span> TUTUP SEMUA POSISI (<span id="tradePositionCount">0</span>)</button>
+            <div class="positions-list" id="tradePositionsList"></div>
+        </div>
+
+        <!-- HALAMAN HISTORY -->
+        <div class="page" id="page-history">
+            <div class="section-title">TRADE HISTORY</div>
+            <div class="history-list" id="historyList"></div>
+        </div>
+
+        <!-- HALAMAN SETTINGS -->
+        <div class="page" id="page-settings">
+            <div class="settings-item">
+                <div class="settings-row"><span>Chart Theme</span><span style="color:#4c9aff;">Dark</span></div>
+                <div class="settings-row"><span>Show Grid</span><div class="toggle-switch active"></div></div>
+                <div class="settings-row"><span>Show Volume</span><div class="toggle-switch"></div></div>
+            </div>
+            <div class="settings-item">
+                <div class="settings-row"><span>Auto Trading</span><div class="toggle-switch"></div></div>
+                <div class="settings-row"><span>One Click Trading</span><div class="toggle-switch active"></div></div>
+                <div class="settings-row"><span>Confirmations</span><div class="toggle-switch"></div></div>
+            </div>
+            <div class="settings-item">
+                <div class="settings-row"><span>Account Type</span><span>Real</span></div>
+                <div class="settings-row"><span>Leverage</span><span>1:100</span></div>
+                <div class="settings-row"><span>Server</span><span>MT5-Real</span></div>
+                <div class="settings-row"><span>Auto Save</span><span style="color:#00c076;">Aktif</span></div>
+            </div>
+            <button class="reset-btn" onclick="resetAccount()">RESET AKUN (SALDO 250,000)</button>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="bottom-nav">
+        <div class="nav-item active" data-page="quotes"><span class="nav-icon">📊</span><span class="nav-label">Quotes</span></div>
+        <div class="nav-item" data-page="chart"><span class="nav-icon">📈</span><span class="nav-label">Grafik</span></div>
+        <div class="nav-item" data-page="trade"><span class="nav-icon">🔄</span><span class="nav-label">Trade</span></div>
+        <div class="nav-item" data-page="history"><span class="nav-icon">📋</span><span class="nav-label">Riwayat</span></div>
+        <div class="nav-item" data-page="settings"><span class="nav-icon">⚙️</span><span class="nav-label">Settings</span></div>
+    </div>
+</div>
+
+<script>
+    // STATE
+    let balance = 250000;
+    let positions = [];
+    let history = [];
+    let currentPrice = 841.851;
+    let askPrice = 841.871;
+    let barData = [];
+
+    const SAVE_KEY = 'mt5_simulator_data';
+
+    // ========== STORAGE ==========
+    function saveData() {
+        const data = { balance, positions, history, currentPrice, askPrice, barData };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        const indicator = document.getElementById('saveIndicator');
+        indicator.classList.add('show');
+        setTimeout(() => indicator.classList.remove('show'), 1500);
+    }
+    function loadData() {
+        const saved = localStorage.getItem(SAVE_KEY);
+        if (saved) {
+            try {
+                const data = JSON.parse(saved);
+                balance = data.balance || 250000;
+                positions = data.positions || [];
+                history = data.history || [];
+                currentPrice = data.currentPrice || 841.851;
+                askPrice = data.askPrice || (currentPrice + 0.02);
+                barData = data.barData || [];
+            } catch (e) { setDefaultData(); }
+        } else { setDefaultData(); }
+    }
+    function setDefaultData() {
+        balance = 250000;
+        positions = [];
+        history = [];
+        currentPrice = 841.851;
+        askPrice = 841.871;
+        generateInitialBarData();
+    }
+    function generateInitialBarData() {
+        barData = [];
+        for (let i = 0; i < 30; i++) {
+            barData.push({ value: 840 + Math.random() * 10, isUp: Math.random() > 0.5 });
+        }
+    }
+
+    // ========== HELPERS ==========
+    function calculateProfit(type, open, close, volume) {
+        let diff = (type === 'buy') ? (close - open) : (open - close);
+        return diff * 100000 * volume;
+    }
+    function formatMoney(val) {
+        return parseFloat(val).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,') + ' IDR';
+    }
+
+    // ========== UPDATE UI ==========
+    function updateUI() {
+        document.getElementById('bidPrice').innerText = currentPrice.toFixed(3);
+        document.getElementById('askPrice').innerText = askPrice.toFixed(3);
+        document.getElementById('quotePrice').innerText = `${currentPrice.toFixed(3)} / ${askPrice.toFixed(3)}`;
+        document.getElementById('chartPrice').innerText = currentPrice.toFixed(3);
+
+        let change = ((currentPrice - 841.0) / 841.0 * 100).toFixed(2);
+        document.getElementById('changePercent').innerText = (change > 0 ? '+' : '') + change + '%';
+
+        const totalProfit = positions.reduce((sum, p) => sum + (p.profit || 0), 0);
+        const equity = balance + totalProfit;
+        const margin = positions.length * 2685;
+        const freeMargin = equity - margin;
+        const marginLevel = margin > 0 ? (equity / margin * 100).toFixed(2) : '-';
+
+        document.getElementById('balance').innerText = formatMoney(balance);
+        document.getElementById('equity').innerText = formatMoney(equity);
+        document.getElementById('margin').innerText = formatMoney(margin);
+        document.getElementById('freeMargin').innerText = formatMoney(freeMargin);
+        document.getElementById('marginLevel').innerText = marginLevel;
+        document.getElementById('tradePositionCount') && (document.getElementById('tradePositionCount').innerText = positions.length);
+
+        // List posisi di halaman Trade 
+        const posHtml = positions.map(p => {
+            const pc = p.profit >= 0 ? 'profit-positive' : 'profit-negative';
+            const cls = p.type === 'buy' ? 'buy' : 'sell';
+            return `<div class="position-item ${cls}">
+                <div class="position-header"><span class="position-type ${cls}">XAUUSDm ${p.type.toUpperCase()} ${p.volume}</span><span class="position-profit ${pc}">${p.profit>=0?'+':''}${formatMoney(p.profit)}</span></div>
+                <div class="position-details"><span>${p.openPrice.toFixed(3)} → ${currentPrice.toFixed(3)}</span><span>${p.profit>=0?'+':''}${formatMoney(p.profit)}</span></div>
+                <button class="close-btn ${cls}" onclick="closePosition('${p.id}')">Close</button>
+            </div>`;
+        }).join('') || '<div style="color:#8a9199; text-align:center; padding:20px;">Tidak ada posisi open</div>';
+
+        document.getElementById('tradePositionsList').innerHTML = posHtml;
+
+        // History
+        document.getElementById('historyList').innerHTML = history.map(h => {
+            const pc = h.profit >= 0 ? 'profit-positive' : 'profit-negative';
+            const cls = h.type === 'buy' ? 'buy-history' : 'sell-history';
+            return `<div class="history-item ${cls}">
+                <div style="display:flex; justify-content:space-between;"><span style="font-weight:600;">${h.type.toUpperCase()} ${h.volume}</span><span class="${pc}">${h.profit>=0?'+':''}${formatMoney(h.profit)}</span></div>
+                <div style="color:#8a9199; font-size:11px;">${h.openPrice.toFixed(3)} → ${h.closePrice.toFixed(3)}</div>
+                <div style="color:#8a9199; font-size:10px;">${new Date(h.time).toLocaleString()}</div>
+            </div>`;
+        }).join('') || '<div style="color:#8a9199; text-align:center; padding:20px;">Belum ada riwayat</div>';
+
+        updateBars();
+    }
+
+    // ========== BAR CHART ==========
+    function updateBars() {
+        const container = document.getElementById('barsContainer');
+        if (!container) return;
+        if (barData.length < 30) generateInitialBarData();
+        barData.shift();
+        barData.push({ value: currentPrice + (Math.random() - 0.5) * 1.5, isUp: Math.random() > 0.4 });
+        const minVal = Math.min(...barData.map(b => b.value)) - 1;
+        const maxVal = Math.max(...barData.map(b => b.value)) + 1;
+        const range = maxVal - minVal;
+        let bars = '';
+        barData.forEach(bar => {
+            let h = ((bar.value - minVal) / range) * 100;
+            bars += `<div class="bar-wrapper"><div class="bar-body ${bar.isUp ? 'bar-blue' : 'bar-red'}" style="height:${h}%;"></div><div class="bar-value">${bar.value.toFixed(2)}</div></div>`;
+        });
+        container.innerHTML = bars;
+        setTimeout(() => {
+            const cc = document.getElementById('chartContainer');
+            if (cc) cc.scrollLeft = cc.scrollWidth;
+        }, 20);
+    }
+
+    // ========== TRADING ==========
+    function openTradeFromChart(type) {
+        let volume = parseFloat(document.getElementById('chartVolume').value);
+        if (isNaN(volume) || volume < 0.01) volume = 0.01;
+        const pos = {
+            id: Date.now() + Math.random() + '',
+            type, volume,
+            openPrice: currentPrice,
+            profit: 0
+        };
+        positions.push(pos);
+        updateUI();
+        saveData();
+        // TIDAK ADA SWITCH PAGE - LANGSUNG DI GRAFIK, BISA SPAM
+        // feedback halus (opsional)
+        document.getElementById('saveIndicator').innerText = `Order ${type} berhasil`;
+        document.getElementById('saveIndicator').classList.add('show');
+        setTimeout(() => {
+            document.getElementById('saveIndicator').classList.remove('show');
+            document.getElementById('saveIndicator').innerText = 'Tersimpan ✓';
+        }, 800);
+    }
+
+    function closePosition(id) {
+        const idx = positions.findIndex(p => p.id == id);
+        if (idx === -1) return;
+        const pos = positions[idx];
+        const profit = calculateProfit(pos.type, pos.openPrice, currentPrice, pos.volume);
+        balance += profit;
+        history.unshift({
+            type: pos.type, volume: pos.volume,
+            openPrice: pos.openPrice, closePrice: currentPrice,
+            profit, time: new Date().toISOString()
+        });
+        positions.splice(idx, 1);
+        updateUI();
+        saveData();
+    }
+
+    function closeAllPositions() {
+        if (positions.length === 0) return;
+        for (let pos of [...positions]) {
+            const profit = calculateProfit(pos.type, pos.openPrice, currentPrice, pos.volume);
+            balance += profit;
+            history.unshift({
+                type: pos.type, volume: pos.volume,
+                openPrice: pos.openPrice, closePrice: currentPrice,
+                profit, time: new Date().toISOString()
+            });
+        }
+        positions = [];
+        updateUI();
+        saveData();
+    }
+
+    function resetAccount() {
+        while (positions.length > 0) {
+            const pos = positions[0];
+            history.unshift({ type: pos.type, volume: pos.volume, openPrice: pos.openPrice, closePrice: currentPrice, profit: 0, time: new Date().toISOString() });
+            positions.shift();
+        }
+        balance = 250000;
+        updateUI();
+        saveData();
+        document.getElementById('saveIndicator').innerText = 'Akun direset ✓';
+        document.getElementById('saveIndicator').classList.add('show');
+        setTimeout(() => {
+            document.getElementById('saveIndicator').classList.remove('show');
+            document.getElementById('saveIndicator').innerText = 'Tersimpan ✓';
+        }, 1500);
+    }
+
+    // ========== SIMULASI HARGA ==========
+    function simulatePrice() {
+        let change = (Math.random() - 0.5) * 1.6;
+        currentPrice += change;
+        currentPrice = Math.max(835, Math.min(858, currentPrice));
+        let spread = 0.015 + Math.random() * 0.03;
+        askPrice = currentPrice + spread;
+        
+        positions = positions.map(p => ({ ...p, profit: calculateProfit(p.type, p.openPrice, currentPrice, p.volume) }));
+        updateUI();
+    }
+
+    // ========== NAVIGASI ==========
+    function switchPage(page) {
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.toggle('active', item.dataset.page === page);
+        });
+        document.querySelectorAll('.page').forEach(p => {
+            p.classList.toggle('active', p.id === `page-${page}`);
+        });
+    }
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            switchPage(item.dataset.page);
+        });
+    });
+
+    // ========== INIT ==========
+    loadData();
+    setTimeout(() => updateUI(), 50);
+    setInterval(simulatePrice, 2300);
+    setInterval(() => saveData(), 30000);
+    window.addEventListener('beforeunload', () => saveData());
+</script>
+</body>
+</html>
